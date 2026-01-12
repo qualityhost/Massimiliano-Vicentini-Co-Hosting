@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisi Flussi Finanziari e Rendimento Netto</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (max-width: 640px) {
+            .chart-container { height: 300px; }
+        }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+    <!-- Chosen Palette: Warm Neutrals & Professional Blue -->
+    <!-- Application Structure Plan: 
+         1. Header: Professional introduction.
+         2. Control Panel (Input): Allows the client to verify the specific numbers (87k) and play with variables (Cleaning costs).
+         3. 'Waterfall' Logic Visualization: A clear, step-by-step vertical breakdown of deductions. This acts as the primary educational tool.
+         4. Graphical Distribution: Doughnut charts to visualize the weight of taxes vs commissions vs net profit.
+         5. Detailed Table: An invoice-style summary for precision.
+         6. Logic Explanation: Textual summary of the contract logic.
+         Why: The user needs to understand 'Netto' concepts. A top-down flow is the most intuitive way to explain deductions 'at the source'.
+    -->
+    <!-- Visualization & Content Choices:
+         - Vertical Card Flow (HTML/Tailwind): To show the subtraction logic (Starting - Tax - Fee = Net) clearly without complex axes.
+         - Doughnut Chart (Chart.js): To show the % composition of the Gross total.
+         - Interactive Inputs: To allow 'What-if' scenarios (e.g., "What if cleaning costs were higher?").
+         - Bar Chart (Chart.js): To compare Costs vs Net Profit side-by-side.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-stone-50 text-stone-800">
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Header -->
+        <header class="mb-10 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-stone-900 mb-3">Analisi Rendimento Locazioni</h1>
+            <p class="text-lg text-stone-600 max-w-3xl mx-auto">
+                Questo strumento interattivo illustra con trasparenza il calcolo del rendimento netto. Partendo dal totale lordo pagato dall'ospite, analizziamo passo dopo passo le detrazioni fiscali, i costi delle piattaforme e le competenze di gestione per determinare l'effettivo netto in tasca al proprietario.
+            </p>
+        </header>
+
+        <!-- Input Section -->
+        <section class="bg-white rounded-xl shadow-sm border border-stone-200 p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-end">
+                <div>
+                    <label for="grossInput" class="block text-sm font-medium text-stone-500 mb-1">Totale Lordo Ospite (€)</label>
+                    <input type="number" id="grossInput" value="87915.55" class="w-full text-xl font-semibold text-stone-900 bg-stone-50 border border-stone-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" oninput="calculateResults()">
+                    <p class="text-xs text-stone-400 mt-1">Include canoni e pulizie</p>
+                </div>
+                <div>
+                    <label for="cleaningInput" class="block text-sm font-medium text-stone-500 mb-1">Spese Pulizia Totali (€)</label>
+                    <input type="number" id="cleaningInput" value="5000" class="w-full text-xl font-semibold text-stone-900 bg-stone-50 border border-stone-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" oninput="calculateResults()">
+                    <p class="text-xs text-stone-400 mt-1">Costo vivo da dedurre</p>
+                </div>
+                <div class="lg:col-span-2">
+                     <div class="flex flex-wrap gap-4 text-sm text-stone-600">
+                        <div class="flex items-center"><span class="w-3 h-3 rounded-full bg-orange-400 mr-2"></span>Cedolare Secca: <strong>21%</strong></div>
+                        <div class="flex items-center"><span class="w-3 h-3 rounded-full bg-blue-400 mr-2"></span>Portale (OTA): <strong>15%</strong></div>
+                        <div class="flex items-center"><span class="w-3 h-3 rounded-full bg-indigo-500 mr-2"></span>Agency Fee: <strong>21% + IVA</strong></div>
+                     </div>
+                     <p class="text-xs text-stone-400 mt-2 italic">Le percentuali sono fisse come da contratto. Modifica gli importi per ricalcolare.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Logic Visualization: The Waterfall -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-8">
+            
+            <!-- Left Column: The Calculation Logic (Step-by-Step) -->
+            <div class="lg:col-span-7 space-y-4">
+                <div class="mb-4">
+                    <h2 class="text-xl font-bold text-stone-800">Il Percorso del Guadagno</h2>
+                    <p class="text-stone-600 text-sm">Segui il flusso per capire come si arriva alla base di calcolo della nostra provvigione e al tuo netto finale.</p>
+                </div>
+
+                <!-- Step 1: Gross -->
+                <div class="relative bg-white p-5 rounded-lg border-l-4 border-stone-800 shadow-sm flex justify-between items-center group hover:bg-stone-50 transition">
+                    <div>
+                        <h3 class="font-bold text-stone-800 text-lg">1. Totale Pagato dall'Ospite</h3>
+                        <p class="text-xs text-stone-500">Importo lordo transato (Canoni + Fee Portali + Pulizie)</p>
+                    </div>
+                    <div class="text-right">
+                        <span id="displayGross" class="text-2xl font-bold text-stone-900">€ 0,00</span>
+                    </div>
+                </div>
+
+                <!-- Step 2: Deductions A (Tax & Portal) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-orange-50 p-4 rounded-lg border border-orange-100">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-sm font-semibold text-orange-800">Menlo: Cedolare Secca (21%)</span>
+                            <span class="text-lg font-bold text-orange-700" id="displayTax">- € 0,00</span>
+                        </div>
+                        <p class="text-xs text-orange-600">Calcolata sul Totale Lordo</p>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-sm font-semibold text-blue-800">Meno: Commissioni Portali (15%)</span>
+                            <span class="text-lg font-bold text-blue-700" id="displayPlatform">- € 0,00</span>
+                        </div>
+                        <p class="text-xs text-blue-600">Trattenute alla fonte (Airbnb/Booking)</p>
+                    </div>
+                </div>
+
+                <!-- Step 3: Deduction B (Cleaning) -->
+                <div class="bg-stone-100 p-4 rounded-lg border border-stone-200">
+                     <div class="flex justify-between items-center">
+                        <div>
+                            <span class="text-sm font-semibold text-stone-700">Meno: Spese Pulizie</span>
+                            <p class="text-xs text-stone-500">Costo operativo necessario</p>
+                        </div>
+                        <span class="text-lg font-bold text-stone-600" id="displayCleaning">- € 0,00</span>
+                    </div>
+                </div>
+
+                <!-- Step 4: The Agency Base -->
+                <div class="relative bg-indigo-50 p-5 rounded-lg border-l-4 border-indigo-500 shadow-sm flex justify-between items-center">
+                    <div>
+                        <h3 class="font-bold text-indigo-900 text-lg">2. Base Imponibile Provvigione</h3>
+                        <p class="text-xs text-indigo-700">Il valore "pulito" su cui calcoliamo il nostro 21%</p>
+                        <p class="text-[10px] text-indigo-400 mt-1">(Totale - Cedolare - Portali - Pulizie)</p>
+                    </div>
+                    <div class="text-right">
+                        <span id="displayBase" class="text-2xl font-bold text-indigo-800">€ 0,00</span>
+                    </div>
+                </div>
+
+                <!-- Step 5: Agency Fees -->
+                <div class="bg-white p-4 rounded-lg border border-stone-200 shadow-sm">
+                    <div class="flex justify-between items-center border-b border-stone-100 pb-2 mb-2">
+                        <span class="text-sm text-stone-600">Provvigione Quality Host (21% sulla Base)</span>
+                        <span class="font-semibold text-stone-800" id="displayAgencyFee">- € 0,00</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-stone-600">IVA sulla Provvigione (22%)</span>
+                        <span class="font-semibold text-stone-800" id="displayVat">- € 0,00</span>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-stone-100 text-right">
+                         <span class="text-xs text-stone-400 uppercase tracking-wide">Totale Agenzia</span>
+                         <div class="text-lg font-bold text-stone-700" id="displayAgencyTotal">€ 0,00</div>
+                    </div>
+                </div>
+
+                <!-- Final: Net Profit -->
+                <div class="relative bg-emerald-50 p-6 rounded-xl border border-emerald-200 shadow-md flex justify-between items-center transform transition hover:scale-[1.01]">
+                    <div>
+                        <h3 class="font-bold text-emerald-900 text-xl">3. Netto Proprietario</h3>
+                        <p class="text-sm text-emerald-700">Importo effettivo bonificato sul conto</p>
+                    </div>
+                    <div class="text-right">
+                        <span id="displayNet" class="text-4xl font-extrabold text-emerald-600">€ 0,00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Visualizations -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Doughnut Chart: Cost Breakdown -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <div class="mb-4">
+                        <h3 class="text-lg font-bold text-stone-800">Ripartizione Incasso Lordo</h3>
+                        <p class="text-xs text-stone-500">Come viene suddivisa ogni euro pagato dall'ospite.</p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="distributionChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Quick Summary Table -->
+                <div class="bg-stone-800 text-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-lg font-bold mb-4 text-white">Riepilogo Percentuale Reale</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between border-b border-stone-600 pb-2">
+                            <span class="text-stone-300">Tasse (Stato)</span>
+                            <span class="font-mono font-bold" id="percTax">0%</span>
+                        </div>
+                        <div class="flex justify-between border-b border-stone-600 pb-2">
+                            <span class="text-stone-300">Piattaforme (OTA)</span>
+                            <span class="font-mono font-bold" id="percPlatform">0%</span>
+                        </div>
+                        <div class="flex justify-between border-b border-stone-600 pb-2">
+                            <span class="text-stone-300">Agenzia (Noi)</span>
+                            <span class="font-mono font-bold" id="percAgency">0%</span>
+                        </div>
+                        <div class="flex justify-between border-b border-stone-600 pb-2">
+                            <span class="text-stone-300">Pulizie</span>
+                            <span class="font-mono font-bold" id="percCleaning">0%</span>
+                        </div>
+                        <div class="flex justify-between pt-2">
+                            <span class="text-emerald-400 font-bold">Guadagno Netto</span>
+                            <span class="font-mono font-bold text-emerald-400" id="percNet">0%</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-stone-400 mt-4 italic">Nota: La % dell'agenzia qui appare inferiore al 21% nominale perché calcolata sul totale lordo, non sulla base imponibile ridotta.</p>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Configuration & State ---
+        const config = {
+            taxRate: 0.21,
+            platformRate: 0.15,
+            agencyRate: 0.21,
+            vatRate: 0.22
+        };
+
+        let chartInstance = null;
+
+        // --- Utility Functions ---
+        const formatCurrency = (num) => {
+            return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(num);
+        };
+
+        const formatPercent = (num) => {
+            return new Intl.NumberFormat('it-IT', { style: 'percent', minimumFractionDigits: 1 }).format(num);
+        };
+
+        // --- Core Logic ---
+        function calculateResults() {
+            // 1. Get Inputs
+            const grossInput = document.getElementById('grossInput');
+            const cleaningInput = document.getElementById('cleaningInput');
+            
+            let gross = parseFloat(grossInput.value) || 0;
+            let cleaning = parseFloat(cleaningInput.value) || 0;
+
+            // 2. Calculate Deductions (Level 1)
+            const tax = gross * config.taxRate;
+            const platform = gross * config.platformRate;
+
+            // 3. Calculate Agency Base
+            // Formula: Gross - Tax - Platform - Cleaning
+            let agencyBase = gross - tax - platform - cleaning;
+            
+            // Safety check: Base cannot be negative
+            if (agencyBase < 0) agencyBase = 0;
+
+            // 4. Calculate Agency Fees
+            const agencyFee = agencyBase * config.agencyRate;
+            const vat = agencyFee * config.vatRate;
+            const agencyTotal = agencyFee + vat;
+
+            // 5. Calculate Final Net
+            const net = agencyBase - agencyTotal;
+
+            // 6. Update UI Numbers
+            document.getElementById('displayGross').innerText = formatCurrency(gross);
+            document.getElementById('displayTax').innerText = '- ' + formatCurrency(tax);
+            document.getElementById('displayPlatform').innerText = '- ' + formatCurrency(platform);
+            document.getElementById('displayCleaning').innerText = '- ' + formatCurrency(cleaning);
+            
+            document.getElementById('displayBase').innerText = formatCurrency(agencyBase);
+            
+            document.getElementById('displayAgencyFee').innerText = '- ' + formatCurrency(agencyFee);
+            document.getElementById('displayVat').innerText = '- ' + formatCurrency(vat);
+            document.getElementById('displayAgencyTotal').innerText = '- ' + formatCurrency(agencyTotal);
+            
+            document.getElementById('displayNet').innerText = formatCurrency(net);
+
+            // 7. Update Summary Percentages (Real impact on Gross)
+            document.getElementById('percTax').innerText = formatPercent(tax / gross || 0);
+            document.getElementById('percPlatform').innerText = formatPercent(platform / gross || 0);
+            document.getElementById('percCleaning').innerText = formatPercent(cleaning / gross || 0);
+            document.getElementById('percAgency').innerText = formatPercent(agencyTotal / gross || 0);
+            document.getElementById('percNet').innerText = formatPercent(net / gross || 0);
+
+            // 8. Update Chart
+            updateChart(tax, platform, cleaning, agencyTotal, net);
+        }
+
+        function updateChart(tax, platform, cleaning, agencyTotal, net) {
+            const ctx = document.getElementById('distributionChart').getContext('2d');
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Cedolare Secca', 'Commissioni Portali', 'Pulizie', 'Agenzia (Fee + IVA)', 'Netto Proprietario'],
+                    datasets: [{
+                        data: [tax, platform, cleaning, agencyTotal, net],
+                        backgroundColor: [
+                            '#fdba74', // Orange (Tax)
+                            '#60a5fa', // Blue (Platform)
+                            '#d6d3d1', // Stone (Cleaning)
+                            '#6366f1', // Indigo (Agency)
+                            '#10b981'  // Emerald (Net)
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 15,
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    size: 11
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(context.parsed);
+                                    }
+                                    return label;
+                                }
+                            },
+                            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                            titleColor: '#1c1917',
+                            bodyColor: '#44403c',
+                            borderColor: '#e7e5e4',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: true,
+                            boxPadding: 4
+                        }
+                    },
+                    cutout: '65%',
+                    layout: {
+                        padding: 10
+                    }
+                }
+            });
+        }
+
+        // Initialize on load
+        window.onload = calculateResults;
+
+    </script>
+</body>
+</html>
